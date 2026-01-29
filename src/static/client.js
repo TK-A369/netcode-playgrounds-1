@@ -9,7 +9,7 @@ function on(target, event, options) {
     })
 }
 
-function registerClientSystems(world, ws, canvasCtx) {
+function registerClientSystems(world, { ws, canvasCtx, netSet }) {
     world.systems.draw = {
         components: ['Pos'],
         fn: (eid, ent) => {
@@ -62,12 +62,43 @@ async function main() {
     const canvasCtx = canvas.getContext('2d')
 
     const world = new ecs.World()
+    // Double-buffering - network system writes local entities to back
+    const netSet = {
+        front: new Set(),
+        back: new Set(),
+    }
     registerSharedSystems(world)
-    registerClientSystems(world, ws, canvasCtx)
+    registerClientSystems(world, { ws, canvasCtx, netSet })
     setInterval(() => {
         canvasCtx.clearRect(0, 0, canvas.width, canvas.height)
         world.runSystems()
     }, 500)
+
+    setInterval(async () => {
+        // Swap the buffers
+        const tmpBuf = netSet.front
+        netSet.front = netSet.back
+        netSet.back = tmpBuf
+
+        ws.send(JSON.stringify({ getPvs: null }))
+        const pvs = await new Promise(resolve => {
+            let messageHandler = [undefined]
+            messageHandler[0] = msg => {
+                const msgParsed = JSON.parse(msg)
+                if ('pvs' in msgParsed) {
+                    console.log(`Got PVS: {msgParsed.pvs}`)
+                    ws.removeEventListener(messageHandler[0])
+                    resolve(msgParsed.pvs)
+                }
+            }
+            ws.addEventListener("message", messageHandler)
+        })
+        const serverNetSet = new Set(pvs)
+        const newEntitiesSet = serverNetSet.difference(netSet.front)
+        if (newEntitiesSet.size > 0) {
+            console.log(`New entities: ${newEntitiesSet}`)
+        }
+    }, 1000)
 
     // Currently this is copy-pasted from the server
     const playerEid = world.newEntity()
