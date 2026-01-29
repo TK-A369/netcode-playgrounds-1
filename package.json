@@ -1,0 +1,16 @@
+{
+  "name": "netcode-playgrounds-1",
+  "version": "0.1.0",
+  "description": "Experiments related to multiplayer games, focusing on networking aspects",
+  "main": "src/main.js",
+  "type": "module",
+  "scripts": {
+    "run": "node src/main.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.2.1",
+    "express-ws": "^5.0.2"
+  }
+}
