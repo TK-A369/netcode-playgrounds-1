@@ -1,3 +1,5 @@
+import * as ecs from "./shared/ecs.js"
+
 console.log("Hello world!")
 
 function on(target, event, options) {
@@ -42,5 +44,10 @@ async function main() {
 
     const username = await dialogAsk("Enter your username")
     ws.send(JSON.stringify({ userLogin: username }))
+
+    const world = new ecs.World()
+    setInterval(() => {
+        world.runSystems()
+    }, 500)
 }
 main()
